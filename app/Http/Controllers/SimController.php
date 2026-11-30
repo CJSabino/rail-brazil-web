@@ -151,40 +151,41 @@ class SimController extends Controller
     }
 
     public function getRota(Request $request)
-    {
-        $lat1 = $request->input('lat1');
-        $lng1 = $request->input('lng1');
-        $lat2 = $request->input('lat2');
-        $lng2 = $request->input('lng2');
+{
+    $lat1 = $request->input('lat1');
+    $lng1 = $request->input('lng1');
+    $lat2 = $request->input('lat2');
+    $lng2 = $request->input('lng2');
 
-        $headers = [
-            'apikey' => $this->supaKey,
-            'Authorization' => 'Bearer ' . $this->supaKey
-        ];
-
-        //Pega nó de origem
-        $nodeStart = Http::withHeaders($headers)
-            ->post($this->supaUrl . 'rpc/get_nearest_node', ['lat' => (float) $lat1, 'lng' => (float) $lng1])
-            ->json();
-
-        //Pega nó de destino
-        $nodeEnd = Http::withHeaders($headers)
-            ->post($this->supaUrl . 'rpc/get_nearest_node', ['lat' => (float) $lat2, 'lng' => (float) $lng2])
-            ->json();
-
-        if (!is_numeric($nodeStart) || !is_numeric($nodeEnd)) {
-            return response()->json(["error" => "Não foi possível encontrar um trilho próximo."], 400);
-        }
-
-        //Calcula a Rota
-        $rota = Http::withHeaders($headers)
-            ->post($this->supaUrl . 'rpc/get_rail_route', [
-                'source_id' => (int) $nodeStart,
-                'target_id' => (int) $nodeEnd
-            ])->json();
-
-        return response()->json($rota);
+    if (!is_numeric($lat1) || !is_numeric($lng1) || !is_numeric($lat2) || !is_numeric($lng2)) {
+        return response()->json(["error" => "Coordenadas de origem e destino são obrigatórias."], 400);
     }
+
+    $headers = [
+        'apikey' => $this->supaKey,
+        'Authorization' => 'Bearer ' . $this->supaKey
+    ];
+
+    $nodeStart = Http::withHeaders($headers)
+        ->post($this->supaUrl . 'rpc/get_nearest_node', ['lat' => (float) $lat1, 'lng' => (float) $lng1])
+        ->json();
+
+    $nodeEnd = Http::withHeaders($headers)
+        ->post($this->supaUrl . 'rpc/get_nearest_node', ['lat' => (float) $lat2, 'lng' => (float) $lng2])
+        ->json();
+
+    if (!is_numeric($nodeStart) || !is_numeric($nodeEnd)) {
+        return response()->json(["error" => "Não foi possível encontrar um trilho próximo."], 400);
+    }
+
+    $rota = Http::withHeaders($headers)
+        ->post($this->supaUrl . 'rpc/get_rail_route', [
+            'source_id' => (int) $nodeStart,
+            'target_id' => (int) $nodeEnd
+        ])->json();
+
+    return response()->json($rota);
+}
 
     public function getMalha(Request $request)
     {
@@ -244,20 +245,18 @@ class SimController extends Controller
 
     public function salvarSimulacao(Request $request)
     {
-        // Pega o ID do utilizador logado
-        $userId = auth()->id();
-
-        // Cria o registo no banco de dados
-        Simulacao::create([
-            'user_id' => $userId,
-            'origem' => $request->origem,
-            'destino' => $request->destino,
-            'mercadoria' => $request->mercadoria,
-            'toneladas' => $request->toneladas,
-            'distancia_km' => $request->distancia_km,
-            'custo_frete' => $request->custo_frete,
-            'economia_co2' => $request->economia_co2,
+        $dados = $request->validate([
+            'origem'       => ['required', 'string', 'max:255'],
+            'destino'      => ['required', 'string', 'max:255'],
+            'mercadoria'   => ['required', 'string', 'max:255'],
+            'toneladas'    => ['required', 'numeric', 'min:0'],
+            'distancia_km' => ['required', 'numeric', 'min:0'],
+            'custo_frete'  => ['required', 'numeric', 'min:0'],
+            'economia_co2' => ['required', 'numeric', 'min:0'],
         ]);
+
+        // O user_id vem sempre da sessão, nunca do navegador
+        Simulacao::create($dados + ['user_id' => auth()->id()]);
 
         return response()->json(['status' => 'sucesso', 'mensagem' => 'Salvo no Dashboard!']);
     }

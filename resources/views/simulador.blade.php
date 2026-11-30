@@ -302,12 +302,15 @@
                         <label class="text-slate-500 font-semibold text-xs mb-1.5 block">Tipo de tarifa</label>
                         <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg">
                             <button type="button" id="btn-modo-regulada" onclick="definirModoTarifa('regulada')"
-                                class="px-3 py-1.5 rounded-md text-xs font-bold bg-white text-slate-900 shadow-sm">Regulada ANTT</button>
+                                class="px-3 py-1.5 rounded-md text-xs font-bold bg-white text-slate-900 shadow-sm">Regulada
+                                ANTT</button>
                             <button type="button" id="btn-modo-fixa" onclick="definirModoTarifa('fixa')"
-                                class="px-3 py-1.5 rounded-md text-xs font-bold text-slate-500 hover:text-slate-700">Tarifa fixa</button>
+                                class="px-3 py-1.5 rounded-md text-xs font-bold text-slate-500 hover:text-slate-700">Tarifa
+                                fixa</button>
                         </div>
                         <button type="button" id="btn-editar-tarifas" onclick="abrirModalTarifas()"
-                            class="hidden mt-2 text-xs font-semibold text-amber-600 hover:text-amber-700 underline">Editar minhas tarifas por carga</button>
+                            class="hidden mt-2 text-xs font-semibold text-amber-600 hover:text-amber-700 underline">Editar
+                            minhas tarifas por carga</button>
                     </div>
 
                     <div class="mb-6">
@@ -421,9 +424,11 @@
             <div class="px-6 py-4 border-b border-slate-100 flex items-start justify-between gap-4">
                 <div>
                     <h3 class="font-bold text-slate-800">Minhas tarifas fixas</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">Valor em R$ por tonelada, igual para todas as concessionárias. As alterações valem só para a sua conta.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Valor em R$ por tonelada, igual para todas as concessionárias.
+                        As alterações valem só para a sua conta.</p>
                 </div>
-                <button type="button" onclick="fecharModalTarifas()" class="text-slate-400 hover:text-slate-700 text-lg leading-none" aria-label="Fechar">&times;</button>
+                <button type="button" onclick="fecharModalTarifas()"
+                    class="text-slate-400 hover:text-slate-700 text-lg leading-none" aria-label="Fechar">&times;</button>
             </div>
             <div id="lista-tarifas" class="overflow-y-auto px-6 py-4 space-y-2"></div>
         </div>
@@ -707,35 +712,6 @@
             map.fitBounds(state.camadaRota.getBounds(), { padding: [80, 80] });
         }
 
-        function verificarTransbordos(features) {
-            if (!features || features.length < 2) return 0;
-            let transbordos = 0;
-            const mapaBitolas = {
-                'EFC': ['1.60'], 'MRS': ['1.60'], 'FERRONORTE': ['1.60'],
-                'NOVOESTE': ['1.00'], 'EFVM': ['1.00'], 'FERROESTE': ['1.00'], 'FTC': ['1.00'], 'ALL': ['1.00'], 'FCA': ['1.00'], 'CFN': ['1.00'],
-                'FERROBAN': ['1.00', '1.60'], 'DEFAULT': ['1.00', '1.60']
-            };
-            let bitolaAtual = null;
-
-            features.forEach(f => {
-                const conc = (f.properties.concessionaria || 'DEFAULT').toUpperCase();
-                const bitolaTrecho = mapaBitolas[conc] || mapaBitolas['DEFAULT'];
-
-                if (bitolaAtual) {
-                    const intersec = bitolaAtual.filter(b => bitolaTrecho.includes(b));
-                    if (intersec.length === 0) {
-                        transbordos++;
-                        bitolaAtual = bitolaTrecho;
-                    } else {
-                        bitolaAtual = intersec;
-                    }
-                } else {
-                    bitolaAtual = bitolaTrecho;
-                }
-            });
-            return transbordos;
-        }
-
         // --- TARIFA FIXA (por usuário) ---
         let modoTarifa = 'regulada';
         let tarifasFixas = [];
@@ -797,13 +773,13 @@
                 const linha = document.createElement('div');
                 linha.className = 'flex items-center gap-2';
                 linha.innerHTML = `
-                    <span class="flex-1 text-sm text-slate-700">${t.mercadoria}</span>
-                    <span class="text-xs text-slate-400">R$/t</span>
-                    <input type="number" min="0" step="0.01" inputmode="decimal" placeholder="—"
-                        value="${t.valor ?? ''}" onchange="salvarTarifaFixa(${i}, this)"
-                        class="w-28 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-sm text-slate-800 text-right focus:ring-2 focus:ring-amber-500 outline-none">
-                    <button type="button" onclick="restaurarTarifaFixa(${i})" title="Voltar ao valor padrão"
-                        class="btn-restaurar ${t.personalizada ? '' : 'invisible'} text-[10px] font-bold uppercase text-slate-500 hover:text-slate-800">Restaurar</button>`;
+                        <span class="flex-1 text-sm text-slate-700">${t.mercadoria}</span>
+                        <span class="text-xs text-slate-400">R$/t</span>
+                        <input type="number" min="0" step="0.01" inputmode="decimal" placeholder="—"
+                            value="${t.valor ?? ''}" onchange="salvarTarifaFixa(${i}, this)"
+                            class="w-28 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-sm text-slate-800 text-right focus:ring-2 focus:ring-amber-500 outline-none">
+                        <button type="button" onclick="restaurarTarifaFixa(${i})" title="Voltar ao valor padrão"
+                            class="btn-restaurar ${t.personalizada ? '' : 'invisible'} text-[10px] font-bold uppercase text-slate-500 hover:text-slate-800">Restaurar</button>`;
                 lista.appendChild(linha);
             });
         }
@@ -940,6 +916,72 @@
             }
         }
 
+        function obterBitolasTrecho(feature) {
+            const props = feature && feature.properties ? feature.properties : {};
+            const bitolaRaw = String(props.bitola ?? '')
+                .trim()
+                .toUpperCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+
+            if (bitolaRaw === 'METRICA') return ['1.00'];
+            if (bitolaRaw === 'LARGA') return ['1.60'];
+            if (bitolaRaw === 'MISTA') return ['1.00', '1.60'];
+
+            const mapaBitolas = {
+                'EFC': ['1.60'],
+                'MRS': ['1.60'],
+                'FERRONORTE': ['1.60'],
+                'RMN': ['1.60'],
+                'FNS': ['1.60'],
+                'NOVOESTE': ['1.00'],
+                'EFVM': ['1.00'],
+                'FERROESTE': ['1.00'],
+                'FTC': ['1.00'],
+                'ALL': ['1.00'],
+                'FCA': ['1.00'],
+                'CFN': ['1.00'],
+                'FTL': ['1.00'],
+                'EFPO': ['1.00'],
+                'RMS': ['1.00', '1.60'],
+                'RMP': ['1.00', '1.60'],
+                'RMO': ['1.00', '1.60'],
+                'FERROBAN': ['1.00', '1.60']
+            };
+
+            const conc = String(props.concessionaria || '').trim().toUpperCase();
+            return mapaBitolas[conc] || [];
+        }
+
+        function verificarTransbordos(features) {
+            if (!Array.isArray(features) || features.length < 2) return 0;
+
+            let transbordos = 0;
+            let bitolaAtual = null;
+
+            for (const f of features) {
+                if (!f || !f.properties) continue;
+
+                const bitolaTrecho = obterBitolasTrecho(f);
+                if (!Array.isArray(bitolaTrecho) || bitolaTrecho.length === 0) continue;
+
+                if (!bitolaAtual) {
+                    bitolaAtual = [...bitolaTrecho];
+                    continue;
+                }
+
+                const intersec = bitolaAtual.filter((b) => bitolaTrecho.includes(b));
+                if (intersec.length === 0) {
+                    transbordos++;
+                    bitolaAtual = [...bitolaTrecho];
+                } else {
+                    bitolaAtual = intersec;
+                }
+            }
+
+            return transbordos;
+        }
+
         function renderizarManifesto(terminais, transbordos) {
             const lista = document.getElementById('lista-percurso');
             lista.innerHTML = '';
@@ -956,20 +998,35 @@
             document.getElementById('timeline-wrapper').classList.remove('hidden');
             document.getElementById('btn-reset').classList.remove('hidden');
 
-            let listaNomes = terminais && terminais.length > 0 ? terminais : [state.nomes[0], state.nomes[1]];
+            const origemSelecionada = state.nomes[0] || 'Origem';
+            const destinoSelecionado = state.nomes[state.nomes.length - 1] || 'Destino';
+
+            // Monta a sequência garantindo origem no início e destino no fim, sem duplicar vizinhos iguais
+            const intermediarios = Array.isArray(terminais)
+                ? terminais
+                    .map((n) => String(n || '').trim())
+                    .filter((n) => n && n !== origemSelecionada && n !== destinoSelecionado)
+                : [];
+
+            const listaNomes = [origemSelecionada, ...intermediarios, destinoSelecionado].filter(
+                (nome, idx, arr) => idx === 0 || nome !== arr[idx - 1]
+            );
 
             listaNomes.forEach((nomeTerminal, index) => {
                 const isOrigem = index === 0;
                 const isDestino = index === listaNomes.length - 1;
                 const isExtremidade = isOrigem || isDestino;
 
-                let label = "Ponto de Passagem";
-                if (isOrigem) label = "Terminal de Origem";
-                if (isDestino) label = "Destino Final";
+                let label = 'Ponto de Passagem';
+                if (isOrigem) label = 'Terminal de Origem';
+                if (isDestino) label = 'Destino Final';
 
                 const li = document.createElement('li');
                 li.className = `timeline-item flex flex-col ${isExtremidade ? 'endpoint' : ''}`;
-                li.innerHTML = `<span class="text-[10px] uppercase tracking-wider font-bold ${isExtremidade ? 'text-amber-600' : 'text-slate-400'}">${label}</span><span class="text-xs ${isExtremidade ? 'font-bold text-slate-800' : 'font-medium text-slate-600'} leading-tight mt-0.5">${nomeTerminal}</span>`;
+                li.innerHTML = `
+                <span class="text-[10px] uppercase tracking-wider font-bold ${isExtremidade ? 'text-amber-600' : 'text-slate-400'}">${label}</span>
+                <span class="text-xs ${isExtremidade ? 'font-bold text-slate-800' : 'font-medium text-slate-600'} leading-tight mt-0.5">${nomeTerminal}</span>
+            `;
                 lista.appendChild(li);
             });
         }

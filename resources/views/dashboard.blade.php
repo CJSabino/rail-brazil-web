@@ -3,25 +3,70 @@
 @section('titulo', 'Meu Dashboard')
 
 @section('conteudo')
+    @php
+        $tz = 'America/Sao_Paulo';
+        $totalFrete = $simulacoes->sum('custo_frete');
+        $totalKm = $simulacoes->sum('distancia_km');
+        $totalCo2 = $simulacoes->sum('economia_co2');
+    @endphp
+
+    <style>
+        .print-only { display: none; }
+
+        @media print {
+            nav, header, footer, .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: #ffffff !important; }
+            .card-resumo, .tabela-wrapper { box-shadow: none !important; }
+            table { font-size: 11px; }
+            thead { display: table-header-group; }
+            tr { break-inside: avoid; }
+            @page { margin: 14mm; }
+        }
+    </style>
+
     <div class="max-w-[1200px] mx-auto px-4 mt-8 mb-12 font-sans">
 
-        <div class="mb-8 flex justify-between items-end">
+        <!-- Cabeçalho exclusivo da impressão -->
+        <div class="print-only mb-6 pb-4 border-b border-slate-300">
+            <p class="text-[10px] uppercase tracking-widest text-slate-500">Sistema Inteligente de Análise Ferroviária</p>
+            <h1 class="text-2xl font-bold text-slate-900">Relatório de simulações</h1>
+            <p class="text-sm text-slate-600 mt-1">
+                Usuário: {{ auth()->user()->name }} · Emitido em {{ now()->timezone($tz)->format('d/m/Y H:i') }}
+            </p>
+        </div>
+
+        <div class="mb-8 flex flex-wrap justify-between items-end gap-4 no-print">
             <div>
                 <h1 class="text-3xl font-bold tracking-tight text-slate-900">Meu Painel</h1>
-                <p class="text-sm text-slate-500 mt-1">Histórico de rotas simuladas no Rail Brazil.</p>
+                <p class="text-sm text-slate-500 mt-1">Histórico de rotas simuladas no Sistema Inteligente de Análise
+                    Ferroviária.</p>
             </div>
-            <a href="{{ route('simulador') }}"
-                class="bg-amber-500 text-slate-900 font-bold px-5 py-2.5 rounded-lg hover:bg-amber-400 transition-colors shadow-sm flex items-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                </svg>
-                Nova Simulação
-            </a>
+            <div class="flex items-center gap-3">
+                @if($simulacoes->count() > 0)
+                    <button type="button" onclick="window.print()"
+                        class="bg-white text-slate-700 font-bold px-5 py-2.5 rounded-lg border border-slate-300 hover:bg-slate-50 transition-colors shadow-sm flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
+                            </path>
+                        </svg>
+                        Imprimir
+                    </button>
+                @endif
+                <a href="{{ route('simulador') }}"
+                    class="bg-amber-500 text-slate-900 font-bold px-5 py-2.5 rounded-lg hover:bg-amber-400 transition-colors shadow-sm flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Nova Simulação
+                </a>
+            </div>
         </div>
 
         @if(session('sucesso'))
             <div
-                class="mb-6 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-lg flex items-center gap-3">
+                class="no-print mb-6 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-lg flex items-center gap-3">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                 </svg>
@@ -29,8 +74,30 @@
             </div>
         @endif
 
+        @if($simulacoes->count() > 0)
+            <!-- Resumo -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div class="card-resumo bg-white border border-slate-200 rounded-xl shadow-sm p-5">
+                    <p class="text-[10px] uppercase tracking-wider font-bold text-slate-500">Simulações salvas</p>
+                    <p class="text-2xl font-black text-slate-900 mt-1">{{ $simulacoes->count() }}</p>
+                </div>
+                <div class="card-resumo bg-white border border-slate-200 rounded-xl shadow-sm p-5">
+                    <p class="text-[10px] uppercase tracking-wider font-bold text-slate-500">Frete somado</p>
+                    <p class="text-2xl font-black text-amber-600 mt-1">R$ {{ number_format($totalFrete, 2, ',', '.') }}</p>
+                </div>
+                <div class="card-resumo bg-white border border-slate-200 rounded-xl shadow-sm p-5">
+                    <p class="text-[10px] uppercase tracking-wider font-bold text-slate-500">Distância somada</p>
+                    <p class="text-2xl font-black text-slate-900 mt-1">{{ number_format($totalKm, 1, ',', '.') }} km</p>
+                </div>
+                <div class="card-resumo bg-white border border-slate-200 rounded-xl shadow-sm p-5">
+                    <p class="text-[10px] uppercase tracking-wider font-bold text-slate-500">CO₂ evitado</p>
+                    <p class="text-2xl font-black text-emerald-600 mt-1">{{ number_format($totalCo2, 0, '', '.') }} kg</p>
+                </div>
+            </div>
+        @endif
+
         <!-- Tabela de Simulações -->
-        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div class="tabela-wrapper bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
 
             @if($simulacoes->count() > 0)
                 <div class="overflow-x-auto">
@@ -43,7 +110,7 @@
                                 <th class="py-4 px-6 font-bold">Carga & Volume</th>
                                 <th class="py-4 px-6 font-bold">Distância</th>
                                 <th class="py-4 px-6 font-bold text-right">Custo Estimado</th>
-                                <th class="py-4 px-6"></th>
+                                <th class="py-4 px-6 no-print"></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-sm">
@@ -51,7 +118,9 @@
                             @foreach($simulacoes as $simulacao)
                                 <tr class="hover:bg-slate-50 transition-colors">
                                     <td class="py-4 px-6 text-slate-500 font-medium whitespace-nowrap">
-                                        {{ $simulacao->created_at->format('d/m/Y') }}
+                                        {{ $simulacao->created_at->timezone($tz)->format('d/m/Y') }}
+                                        <span
+                                            class="block text-xs text-slate-400">{{ $simulacao->created_at->timezone($tz)->format('H:i') }}</span>
                                     </td>
 
                                     <td class="py-4 px-6">
@@ -72,21 +141,22 @@
                                             Toneladas</span>
                                     </td>
 
-                                    <td class="py-4 px-6 text-slate-600 font-medium">
+                                    <td class="py-4 px-6 text-slate-600 font-medium whitespace-nowrap">
                                         {{ number_format($simulacao->distancia_km, 1, ',', '.') }} km
                                     </td>
 
-                                    <td class="py-4 px-6 text-right">
+                                    <td class="py-4 px-6 text-right whitespace-nowrap">
                                         <span class="block font-black text-amber-600">R$
                                             {{ number_format($simulacao->custo_frete, 2, ',', '.') }}</span>
                                         @if($simulacao->economia_co2 > 0)
                                             <span class="text-[10px] font-bold text-emerald-500 uppercase tracking-widest mt-0.5 block">
-                                                ↓ {{ number_format($simulacao->economia_co2, 0, '', '.') }}kg CO₂
+                                                ↓ {{ number_format($simulacao->economia_co2, 0, '', '.') }} kg CO₂
                                             </span>
                                         @endif
                                     </td>
+
                                     <!-- BOTÃO DE EXCLUIR -->
-                                    <td class="py-4 px-6 text-right">
+                                    <td class="py-4 px-6 text-right no-print">
                                         <form action="{{ route('simulador.excluir', $simulacao->id) }}" method="POST"
                                             onsubmit="return confirm('Tem certeza que deseja excluir esta simulação?');">
                                             @csrf
@@ -106,6 +176,15 @@
                             @endforeach
 
                         </tbody>
+                        <tfoot>
+                            <tr class="bg-slate-50 border-t border-slate-200 text-sm font-bold text-slate-700">
+                                <td class="py-4 px-6" colspan="3">Total ({{ $simulacoes->count() }} simulações)</td>
+                                <td class="py-4 px-6 whitespace-nowrap">{{ number_format($totalKm, 1, ',', '.') }} km</td>
+                                <td class="py-4 px-6 text-right whitespace-nowrap">R$
+                                    {{ number_format($totalFrete, 2, ',', '.') }}</td>
+                                <td class="no-print"></td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
             @else
