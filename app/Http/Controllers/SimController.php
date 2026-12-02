@@ -33,7 +33,7 @@ class SimController extends Controller
                     'tag' => 'Mercado',
                     'link' => (string) $item->link,
                     // Imagem genérica
-                    'img' => 'https://images.unsplash.com/photo-1659291457360-13ef34276765?w=800&h=500&fit=crop&auto=format'
+                    'img' => 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?q=80&w=1170&auto=format'
                 ];
                 $contador++;
             }

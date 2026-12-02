@@ -33,7 +33,7 @@
 
         $miningImg = "https://images.unsplash.com/photo-1654461339694-128902c5c075?w=800&h=500&fit=crop&auto=format";
         $grainImg = "https://images.unsplash.com/photo-1600747476236-76579658b1b1?w=800&h=500&fit=crop&auto=format";
-        $factoryImg = "https://images.unsplash.com/photo-1659291457360-13ef34276765?w=800&h=500&fit=crop&auto=format";
+        $factoryImg = "https://images.unsplash.com/photo-1786532852011-443cba5dc9fe?q=80&w=1170&auto=forma";
 
         $cargas = [
             ['img' => $miningImg, 'tag' => 'Minério de Ferro', 'pct' => '64%', 'desc' => 'Principal carga da malha ferroviária nacional, escoada pelas ferrovias da VALE desde as minas de Carajás e do Quadrilátero Ferrífero.', 'color' => '#64748b'],
