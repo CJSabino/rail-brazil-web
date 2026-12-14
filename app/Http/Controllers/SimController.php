@@ -62,7 +62,17 @@ class SimController extends Controller
         $toneladas = $request->input('toneladas');
 
         if ($request->input('modo') === 'fixa') {
-            $valor = TarifaFixa::valorPara((string) $mercadoria, auth()->id());
+            $valor = null;
+
+            // Visitantes podem simular tarifas fixas personalizadas localmente no navegador
+            if (auth()->guest() && $request->filled('tarifaFixaOverride')) {
+                $validado = $request->validate([
+                    'tarifaFixaOverride' => ['numeric', 'min:0', 'max:99999999.99'],
+                ]);
+                $valor = (float) $validado['tarifaFixaOverride'];
+            } else {
+                $valor = TarifaFixa::valorPara((string) $mercadoria, auth()->id());
+            }
 
             if ($valor === null) {
                 return response()->json(['erro' => 'Tarifa Indisponível']);

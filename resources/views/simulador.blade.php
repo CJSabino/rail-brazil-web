@@ -425,7 +425,12 @@
                 <div>
                     <h3 class="font-bold text-slate-800">Minhas tarifas fixas</h3>
                     <p class="text-xs text-slate-500 mt-0.5">Valor em R$ por tonelada, igual para todas as concessionárias.
-                        As alterações valem só para a sua conta.</p>
+                        @auth
+                            As alterações valem só para a sua conta.
+                        @else
+                            As alterações ficam salvas apenas neste navegador (modo visitante).
+                        @endauth
+                    </p>
                 </div>
                 <button type="button" onclick="fecharModalTarifas()"
                     class="text-slate-400 hover:text-slate-700 text-lg leading-none" aria-label="Fechar">&times;</button>
@@ -712,7 +717,29 @@
             map.fitBounds(state.camadaRota.getBounds(), { padding: [80, 80] });
         }
 
-        // --- TARIFA FIXA (por usuário) ---
+        // --- TARIFA FIXA (por usuário ou visitante local) ---
+        const IS_AUTHENTICATED = @json(auth()->check());
+        const GUEST_SIMS_KEY = 'railbrazil_guest_simulacoes';
+        const GUEST_TARIFAS_KEY = 'railbrazil_guest_tarifas_fixas';
+
+        function lerStorageJson(chave, padrao) {
+            try {
+                const bruto = localStorage.getItem(chave);
+                return bruto ? JSON.parse(bruto) : padrao;
+            } catch (e) {
+                return padrao;
+            }
+        }
+
+        function salvarStorageJson(chave, valor) {
+            try {
+                localStorage.setItem(chave, JSON.stringify(valor));
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
         let modoTarifa = 'regulada';
         let tarifasFixas = [];
 
@@ -745,6 +772,15 @@
                 const r = await fetch('/dados/tarifas-fixas', { headers: { 'Accept': 'application/json' } });
                 if (!r.ok) throw new Error(r.status);
                 tarifasFixas = await r.json();
+                if (!IS_AUTHENTICATED) {
+                    const overrides = lerStorageJson(GUEST_TARIFAS_KEY, {});
+                    tarifasFixas = tarifasFixas.map((t) => {
+                        if (Object.prototype.hasOwnProperty.call(overrides, t.mercadoria)) {
+                            return { ...t, valor: Number(overrides[t.mercadoria]), personalizada: true };
+                        }
+                        return t;
+                    });
+                }
                 renderizarTarifas();
             } catch (erro) {
                 console.error('Erro ao carregar tarifas fixas:', erro);
@@ -793,6 +829,19 @@
                 return;
             }
 
+            if (!IS_AUTHENTICATED) {
+                const overrides = lerStorageJson(GUEST_TARIFAS_KEY, {});
+                overrides[t.mercadoria] = valor;
+                if (!salvarStorageJson(GUEST_TARIFAS_KEY, overrides)) {
+                    alert('Não foi possível salvar a tarifa no navegador.');
+                    return;
+                }
+                t.valor = valor;
+                t.personalizada = true;
+                input.closest('div').querySelector('.btn-restaurar').classList.remove('invisible');
+                return;
+            }
+
             input.disabled = true;
             try {
                 const r = await fetch('/dados/tarifas-fixas', {
@@ -815,6 +864,15 @@
 
         async function restaurarTarifaFixa(i) {
             const t = tarifasFixas[i];
+            if (!IS_AUTHENTICATED) {
+                const overrides = lerStorageJson(GUEST_TARIFAS_KEY, {});
+                delete overrides[t.mercadoria];
+                salvarStorageJson(GUEST_TARIFAS_KEY, overrides);
+                t.valor = t.padrao;
+                t.personalizada = false;
+                renderizarTarifas();
+                return;
+            }
             try {
                 const r = await fetch('/dados/tarifas-fixas', {
                     method: 'DELETE',
@@ -843,6 +901,23 @@
                 concessionaria: concessionariaDoTrecho,
                 modo: modoTarifa
             };
+
+            if (!IS_AUTHENTICATED && modoTarifa === 'fixa') {
+                const overrides = lerStorageJson(GUEST_TARIFAS_KEY, {});
+                if (Object.prototype.hasOwnProperty.call(overrides, mercadoriaEscolhida)) {
+                    dadosTrajeto.tarifaFixaOverride = Number(overrides[mercadoriaEscolhida]);
+                }
+            }
+
+            const btnSalvar = document.getElementById('btn-salvar');
+            btnSalvar.disabled = false;
+            btnSalvar.classList.remove('bg-slate-800', 'bg-red-600');
+            btnSalvar.classList.add('bg-emerald-600');
+            btnSalvar.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4">
+                </path>
+            </svg> Salvar no Dashboard`;
 
             try {
                 const resposta = await fetch('/dados/calcular-frete', {
@@ -1113,15 +1188,37 @@
             btn.innerHTML = 'Salvando...';
             btn.disabled = true;
 
+            if (!IS_AUTHENTICATED) {
+                const lista = lerStorageJson(GUEST_SIMS_KEY, []);
+                const item = {
+                    id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()),
+                    ...dadosParaSalvar,
+                    created_at: new Date().toISOString()
+                };
+                const atualizada = [item, ...(Array.isArray(lista) ? lista : [])].slice(0, 50);
+                if (salvarStorageJson(GUEST_SIMS_KEY, atualizada)) {
+                    btn.innerHTML = 'Salvo no Dashboard (Visitante)!';
+                    btn.classList.replace('bg-emerald-600', 'bg-slate-800');
+                } else {
+                    btn.disabled = false;
+                    btn.innerHTML = 'Erro ao salvar no navegador';
+                    btn.classList.replace('bg-emerald-600', 'bg-red-600');
+                }
+                return;
+            }
+
             try {
                 const resposta = await fetch('/simulador/salvar', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     },
                     body: JSON.stringify(dadosParaSalvar)
                 });
+
+                if (!resposta.ok) throw new Error(resposta.status);
 
                 const json = await resposta.json();
                 if (json.status === 'sucesso') {
@@ -1130,6 +1227,7 @@
                 }
             } catch (erro) {
                 console.error("Erro ao salvar:", erro);
+                btn.disabled = false;
                 btn.innerHTML = 'Erro ao salvar';
                 btn.classList.replace('bg-emerald-600', 'bg-red-600');
             }

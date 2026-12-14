@@ -18,25 +18,26 @@ Route::prefix('dados')->group(function () {
     Route::get('/rota', [SimController::class, 'getRota']);
 });
 
-// --- ROTAS PROTEGIDAS ---
-Route::middleware('auth')->group(function () {
+// --- ROTAS PÚBLICAS DE SIMULAÇÃO E VISUALIZAÇÃO ---
+Route::get('/simulador', [SimController::class, 'simulador'])->name('simulador');
+Route::get('/dados/tarifas-fixas', [TarifaFixaController::class, 'index']);
 
-    Route::get('/simulador', [SimController::class, 'simulador'])->name('simulador');
+Route::get('/dashboard', function () {
+    $simulacoes = auth()->check()
+        ? Simulacao::where('user_id', auth()->id())->latest()->get()
+        : collect();
+
+    return view('dashboard', ['simulacoes' => $simulacoes]);
+})->name('dashboard');
+
+// --- ROTAS PROTEGIDAS (CONTA DO USUÁRIO) ---
+Route::middleware('auth')->group(function () {
 
     Route::post('/simulador/salvar', [SimController::class, 'salvarSimulacao'])->name('simulador.salvar');
     Route::delete('/simulador/{id}', [SimController::class, 'excluirSimulacao'])->name('simulador.excluir');
 
-    Route::get('/dados/tarifas-fixas', [TarifaFixaController::class, 'index']);
     Route::put('/dados/tarifas-fixas', [TarifaFixaController::class, 'salvar']);
     Route::delete('/dados/tarifas-fixas', [TarifaFixaController::class, 'restaurar']);
-
-    Route::get('/dashboard', function () {
-        $simulacoes = Simulacao::where('user_id', auth()->id())
-            ->latest()
-            ->get();
-
-        return view('dashboard', ['simulacoes' => $simulacoes]);
-    })->middleware(['auth', 'verified'])->name('dashboard');
 
     // Gestão de Perfil
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

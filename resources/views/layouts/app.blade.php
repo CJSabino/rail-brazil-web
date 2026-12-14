@@ -45,6 +45,8 @@
                     class="text-sm font-medium text-slate-600 hover:text-amber-600 transition-colors">Início</a>
                 <a href="{{ route('simulador') }}"
                     class="text-sm font-medium text-slate-600 hover:text-amber-600 transition-colors">Simulação</a>
+                <a href="{{ route('dashboard') }}"
+                    class="text-sm font-medium text-slate-600 hover:text-amber-600 transition-colors">Dashboard</a>
                 <a href="{{ route('sobre') }}"
                     class="text-sm font-medium text-slate-600 hover:text-amber-600 transition-colors">Informações</a>
             </nav>
@@ -61,9 +63,6 @@
                         <!-- BOTÃO DE PERFIL -->
                         <a href="{{ route('profile.edit') }}"
                             class="text-sm font-medium text-slate-500 hover:text-amber-600 transition-colors">Meu Perfil</a>
-
-                        <a href="{{ route('dashboard') }}"
-                            class="text-sm font-medium text-slate-500 hover:text-amber-600 transition-colors">Dashboard</a>
 
                         <form method="POST" action="{{ route('logout') }}" class="inline">
                             @csrf
