@@ -23,6 +23,10 @@
 
 ## Como Rodar o Projeto
 
+Acesse: https://railbrazilsi.vercel.app/
+
+OU
+
 Siga os passos abaixo para rodar o projeto na sua máquina.
 
 ### Pré-requisitos
